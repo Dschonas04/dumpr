@@ -1,0 +1,3 @@
+{{define "nav"}}<a href="/"{{if gleich .Nav "uebersicht"}} class="aktiv"{{end}}>{{symbol "server"}}Datenbanken</a><a href="/plan"{{if gleich .Nav "plan"}} class="aktiv"{{end}}>{{symbol "calendar"}}Plan</a><a href="/protokoll"{{if gleich .Nav "protokoll"}} class="aktiv"{{end}}>{{symbol "list"}}Protokoll</a><a href="/sso/konten">{{symbol "users"}}Konten</a>{{end}}
+{{define "lage"}}<div class="hinweis lage" id="lage" role="status"{{if not .Lage}} hidden{{end}}>{{.Lage}}</div>{{end}}
+{{define "skripte"}}<script src="/statisch/dumpr.js" defer></script>{{end}}

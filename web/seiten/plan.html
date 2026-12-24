@@ -1,0 +1,16 @@
+{{define "inhalt"}}
+<h1>Plan</h1>
+<form method="post" action="/plan" class="karte schmal">
+  <input type="hidden" name="token" value="{{.Token}}">
+  <h2>Wann</h2>
+  <div class="wochentage">{{range .D.Tage}}<label><input type="checkbox" name="tag" value="{{.Nr}}"{{if .An}} checked{{end}}> {{.Name}}</label>{{end}}</div>
+  <label>Uhrzeit <input type="text" name="uhrzeit" value="{{.D.Uhrzeit}}" pattern="[0-2][0-9]:[0-5][0-9]" required class="uhrzeit"></label>
+  <p class="muted klein">Nächster Lauf: {{termin .D.Naechster}}. Fällt er in eine Auszeit, holt Dumpr ihn nach.</p>
+  <h2>Prüfen</h2>
+  <label class="haken"><input type="checkbox" name="probe" value="1"{{if .D.Probe}} checked{{end}}> Nach jedem Lauf eine Datenbank testweise einspielen, reihum</label>
+  <h2>Welche Datenbanken</h2>
+  {{range .D.DB}}<input type="hidden" name="bekannt" value="{{.Name}}"><label class="haken"><input type="checkbox" name="db" value="{{.Name}}"{{if .An}} checked{{end}}> {{.Name}}</label>{{end}}
+  <p class="muted klein">Neue Datenbanken kommen von selbst dazu. Ohne Haken gibt es weder Sicherung noch Alarm, vorhandene Stände bleiben.</p>
+  <button class="primaer">Speichern</button>
+</form>
+{{end}}

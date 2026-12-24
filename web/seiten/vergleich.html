@@ -1,0 +1,13 @@
+{{define "inhalt"}}
+<div class="leiste"><h1>{{.D.Name}}: Änderungen</h1><a class="knopf" href="/d/{{.D.Name}}">Zurück</a></div>
+<p class="muted">{{datum .D.Alt.Zeit}} gegen {{datum .D.Neu.Zeit}}. Verglichen werden Tabellen und ihre Zeilenzahl, geänderte Inhalte bei gleicher Zahl sieht man hier nicht.</p>
+{{if .D.Ab}}
+<table>
+  <thead><tr><th>Tabelle</th><th>Vorher</th><th>Nachher</th><th>Unterschied</th></tr></thead>
+  <tbody>{{range .D.Ab}}<tr class="zeile"><td class="code">{{.Tabelle}}</td>
+    <td>{{if lt .Vorher 0}}<span class="pille">neu</span>{{else}}{{tausend .Vorher}}{{end}}</td>
+    <td>{{if lt .Nachher 0}}<span class="pille schlecht">entfernt</span>{{else}}{{tausend .Nachher}}{{end}}</td>
+    <td>{{differenz .}}</td></tr>{{end}}</tbody>
+</table>
+{{else}}<div class="leer"><strong>Keine Unterschiede</strong>Alle {{.D.Gleich}} Tabellen haben gleich viele Zeilen.</div>{{end}}
+{{end}}

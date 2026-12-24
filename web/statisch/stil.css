@@ -1,0 +1,22 @@
+.schmal { max-width: 560px; }
+.rechts { text-align: right; }
+.grund { overflow-wrap: anywhere; }
+.uhrzeit { max-width: 90px; display: block; }
+.wochentage { display: flex; flex-wrap: wrap; gap: 14px; }
+.wochentage label, .haken { color: var(--text); font-size: 14px; margin: 4px 0; }
+@media (min-width: 701px) { table:has(details[open]) { overflow: visible; } }
+.mehr summary { list-style: none; }
+.mehr summary::-webkit-details-marker { display: none; }
+.mehr { position: relative; display: inline-block; }
+.aktionen {
+  position: absolute; right: 0; top: calc(100% + 4px); z-index: 20; width: 280px; padding: 10px; text-align: left;
+  display: grid; gap: 6px; background: var(--flaeche); border: 1px solid var(--rand); border-radius: var(--radius);
+  box-shadow: 0 6px 24px rgb(15 15 15 / .18);
+}
+.aktionen button, .aktionen .knopf { width: 100%; }
+.zurueck { border-top: 1px solid var(--rand); margin-top: 4px; padding-top: 10px; font-size: 13px; }
+.zurueck p { margin: 4px 0; color: var(--muted); }
+.zurueck button { margin-top: 8px; }
+@media (max-width: 700px) {
+  .aktionen { position: fixed; inset: auto 0 0 0; width: auto; max-height: 85vh; overflow-y: auto; padding: 16px; border-radius: var(--radius) var(--radius) 0 0; }
+}

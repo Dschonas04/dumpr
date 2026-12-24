@@ -1,0 +1,28 @@
+{{define "inhalt"}}{{$t := .Token}}
+<div class="leiste"><h1>Datenbanken</h1>
+  <form method="post" action="/sichern"><input type="hidden" name="token" value="{{$t}}"><button class="primaer">Alle jetzt sichern</button></form>
+</div>
+{{template "lage" .}}
+<div class="zahlen">
+  <div class="zahl"><strong>{{.D.Anzahl}}</strong><span>Sicherungen</span></div>
+  <div class="zahl"><strong>{{groesse .D.Summe.Inhalt}}</strong><span>bisher gesichert</span></div>
+  <div class="zahl"><strong>{{groesse .D.Summe.Gepackt}}</strong><span>davon neu gespeichert</span></div>
+  <div class="zahl{{if .D.Probleme}} schlecht{{end}}"><strong>{{.D.Probleme}}</strong><span>brauchen Aufmerksamkeit</span></div>
+  <a class="zahl" href="/plan"><strong>{{termin .D.Naechster}}</strong><span>nächster Lauf</span></a>
+</div>
+{{if .D.Zeilen}}
+<table>
+  <thead><tr><th>Datenbank</th><th>Letzte Sicherung</th><th class="weg">Größe</th><th class="weg">Stände</th><th>Geprüft</th><th></th></tr></thead>
+  <tbody>
+  {{range .D.Zeilen}}<tr class="zeile">
+    <td><a href="/d/{{.Name}}">{{.Name}}</a>{{if not .Da}} <span class="pille">läuft nicht</span>{{end}}{{if .Aus}} <span class="pille">ausgenommen</span>{{end}}</td>
+    <td>{{if .Letzte}}<span title="{{datum .Letzte.Zeit}}">{{seit .Letzte.Zeit}}</span>{{if .Alt}} <span class="pille warn">veraltet</span>{{end}}{{else if .Aus}}<span class="muted">keine</span>{{else}}<span class="pille warn">noch keine</span>{{end}}</td>
+    <td class="weg">{{if .Letzte}}{{groesse .Letzte.Groesse}}{{end}}</td>
+    <td class="weg">{{.Anzahl}}</td>
+    <td>{{if .Probe}}{{if .Probe.OK}}<span class="pille gut" title="{{.Probe.Text}}">in Ordnung</span>{{else}}<span class="pille schlecht" title="{{.Probe.Text}}">fehlgeschlagen</span>{{end}} <span class="muted klein">{{seit .Probe.Zeit}}</span>{{else}}<span class="muted">noch nicht</span>{{end}}</td>
+    <td class="rechts">{{if .Da}}<form method="post" action="/sichern"><input type="hidden" name="token" value="{{$t}}"><input type="hidden" name="name" value="{{.Name}}"><button class="klein">Sichern</button></form>{{end}}</td>
+  </tr>{{end}}
+  </tbody>
+</table>
+{{else}}<div class="leer"><strong>Keine Datenbank gefunden</strong>Dumpr sucht laufende Container mit einem Postgres-Abbild.</div>{{end}}
+{{end}}
