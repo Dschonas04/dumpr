@@ -1,0 +1,21 @@
+services:
+  dumpr:
+    build:
+      context: .
+      args:
+        VERSION: ${VERSION:-entwicklung}
+    image: dumpr:local
+    container_name: dumpr
+    restart: unless-stopped
+    stop_grace_period: 15s
+    env_file: .env
+    group_add:
+      - ${DOCKER_GRUPPE:?Gruppe von /var/run/docker.sock fehlt, siehe README}
+    ports:
+      - "8470:8470"
+    volumes:
+      - daten:/daten
+      - /var/run/docker.sock:/var/run/docker.sock
+
+volumes:
+  daten:

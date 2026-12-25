@@ -1,0 +1,30 @@
+# Zugang für Dumpr: Pods lesen und darin pg_dump/psql ausführen, nur im Namespace web
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: dumpr, namespace: web}
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: dumpr-token
+  namespace: web
+  annotations: {kubernetes.io/service-account.name: dumpr}
+type: kubernetes.io/service-account-token
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: dumpr, namespace: web}
+rules:
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [get, list]
+  - apiGroups: [""]
+    resources: [pods/exec]
+    verbs: [create, get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: dumpr, namespace: web}
+subjects:
+  - {kind: ServiceAccount, name: dumpr, namespace: web}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: dumpr}
