@@ -132,10 +132,8 @@ func (a *App) einstellen(h http.HandlerFunc) http.HandlerFunc {
 			return
 		}
 		a.verwaltung.FuehreAus(w, r, func(w http.ResponseWriter, r *http.Request) {
-			n, ok := a.sso.Wer(r)
-			eigenes := ok && strings.HasPrefix(n.Kennung, "konto:")
-			if !eigenes && (a.sso.Geschuetzt() || !a.sso.EinrichtungErlaubt(w, r)) {
-				http.Error(w, "Nur für eigene Konten von Dumpr", http.StatusForbidden)
+			if !a.sso.DarfVerwalten(r) && (a.sso.Geschuetzt() || !a.sso.EinrichtungErlaubt(w, r)) {
+				http.Error(w, "Nur für eigene Konten von Dumpr und Verwalter", http.StatusForbidden)
 				return
 			}
 			h(w, r)
