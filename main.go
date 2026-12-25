@@ -38,6 +38,8 @@ type App struct {
 	namespaces []string
 	metrik     string // Kennwort für /metrics, leer schaltet es ab
 
+	verwaltung sso.Sperre // Änderungen an Konten und Anmeldung nacheinander
+
 	qmu     sync.Mutex
 	quellen []Quelle
 	qfehler error
@@ -103,7 +105,7 @@ func (a *App) wege() http.Handler {
 	m.Handle("GET /statisch/", web.Statisch(webDateien))
 	m.HandleFunc("GET /metrics", a.metriken)
 	a.sso.Frei = []string{"/statisch/", "/healthz", "/metrics"}
-	a.sso.Wege(m, nil) // Konten und Anmeldung ändern nur eigene Konten
+	a.sso.Wege(m, a.einstellen)
 
 	m.HandleFunc("GET /{$}", a.uebersicht)
 	m.HandleFunc("GET /d/{name}", a.datenbank)
@@ -119,6 +121,26 @@ func (a *App) wege() http.Handler {
 	m.HandleFunc("GET /protokoll", a.protokoll)
 	m.HandleFunc("GET /api/lage", a.lage)
 	return web.Sicherheitskopf(web.NurAngemeldet(a.sso, m))
+}
+
+// einstellen schützt Konten und Anmeldung: nur eigene Konten, vor der
+// Einrichtung nur mit dem Code aus dem Log. Die Anfrage wird zuerst ganz
+// gelesen, geprüft wird unter der Sperre: Entzogene Rechte gelten sofort.
+func (a *App) einstellen(h http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if !web.InhaltZuerst(w, r) {
+			return
+		}
+		a.verwaltung.FuehreAus(w, r, func(w http.ResponseWriter, r *http.Request) {
+			n, ok := a.sso.Wer(r)
+			eigenes := ok && strings.HasPrefix(n.Kennung, "konto:")
+			if !eigenes && (a.sso.Geschuetzt() || !a.sso.EinrichtungErlaubt(w, r)) {
+				http.Error(w, "Nur für eigene Konten von Dumpr", http.StatusForbidden)
+				return
+			}
+			h(w, r)
+		})
+	}
 }
 
 func (a *App) formular(h http.HandlerFunc) http.HandlerFunc {

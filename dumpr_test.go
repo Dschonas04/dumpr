@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -341,5 +342,34 @@ func TestKontenNurFuerEigene(t *testing.T) {
 	h.ServeHTTP(w, httptest.NewRequest("GET", "http://dumpr/sso/konten", nil))
 	if w.Code == http.StatusOK {
 		t.Error("Konten ohne Anmeldung offen")
+	}
+}
+
+// Wer sein Konto verliert, während seine Anfrage noch hereintröpfelt, ändert nichts mehr.
+func TestEntzugWaehrendDerAnfrage(t *testing.T) {
+	a, _ := testApp(t)
+	a.sso.TestKontoDazu(sso.Konto{Name: "alt", Hash: sso.PasswortHash("ein langes Passwort")})
+	a.sso.TestKontoDazu(sso.Konto{Name: "bleibt", Hash: sso.PasswortHash("ein langes Passwort")})
+	k, _ := a.sso.Konto("alt")
+	an := httptest.NewRecorder()
+	a.sso.LokalAnmelden(an, httptest.NewRequest("POST", "http://dumpr/", nil), k)
+	lies, schreib := io.Pipe()
+	r := httptest.NewRequest("POST", "http://dumpr/sso/konten", lies)
+	r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	r.Header.Set("Origin", "http://dumpr")
+	for _, c := range an.Result().Cookies() {
+		r.AddCookie(c)
+	}
+	w := httptest.NewRecorder()
+	fertig := make(chan struct{})
+	go func() { a.wege().ServeHTTP(w, r); close(fertig) }()
+	_, _ = schreib.Write([]byte("name=neu&passwort=noch-ein-passwort&"))
+	a.sso.TestKontenLeeren()
+	a.sso.TestKontoDazu(sso.Konto{Name: "bleibt", Hash: sso.PasswortHash("ein langes Passwort")})
+	_, _ = schreib.Write([]byte("wiederholung=noch-ein-passwort"))
+	_ = schreib.Close()
+	<-fertig
+	if _, da := a.sso.Konto("neu"); da || w.Code != http.StatusForbidden {
+		t.Errorf("Konto trotz Entzug angelegt: %v, %d", da, w.Code)
 	}
 }
