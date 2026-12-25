@@ -177,7 +177,7 @@ func TestQuellen(t *testing.T) {
 	 {"metadata":{"name":"shop-db-657f6984d4-abcde"},"spec":{"containers":[{"name":"db","image":"docker.io/pgvector/pgvector:pg18"}]}},
 	 {"metadata":{"name":"alt-1","deletionTimestamp":"2026-01-01T00:00:00Z"},"spec":{"containers":[{"name":"db","image":"postgres:16"}]}},
 	 {"metadata":{"name":"postgres-exporter-1"},"spec":{"containers":[{"name":"x","image":"postgres-exporter:1"}]}}]}`))
-	if err != nil || len(p) != 2 || p[0].Name != "k3s-paperless-db" || p[1].Name != "k3s-shop-db" {
+	if err != nil || len(p) != 2 || p[0].Name != "k3s-web.paperless-db" || p[1].Name != "k3s-web.shop-db" {
 		t.Errorf("%+v %v", p, err)
 	}
 }
@@ -292,5 +292,54 @@ func TestSeitenUndSchutz(t *testing.T) {
 	ruf("POST", "/plan", url.Values{"token": {token}, "uhrzeit": {"08:15"}, "tag": {"3"}, "bekannt": {"docker-test-db"}}, mit)
 	if s := a.stand.Lesen(); s.Uhrzeit != "08:15" || !s.Tage[3] || s.Tage[1] || !s.Aus["docker-test-db"] {
 		t.Errorf("Plan: %+v", s)
+	}
+}
+
+func TestProbeBild(t *testing.T) {
+	testApp(t)
+	for bild, soll := range map[string]string{
+		"postgres:18-alpine":        "postgres:18-alpine",
+		"boese.example/postgres:18": "postgres:18-alpine",
+		"--privileged":              "postgres:18-alpine",
+		"pgvector/pgvector:pg18":    "pgvector/pgvector:pg18",
+		"boese.example/pgvector:1":  "postgres:18-alpine",
+		"postgres:18 -v /:/host":    "postgres:18-alpine",
+	} {
+		if ist, err := probeBild(context.Background(), Meta{Bild: bild, Version: 18}); err != nil || ist != soll {
+			t.Errorf("%s: %s %v", bild, ist, err)
+		}
+	}
+	if _, err := probeBild(context.Background(), Meta{Bild: "x"}); err == nil {
+		t.Error("ohne Version angenommen")
+	}
+}
+
+func TestVerweisStattDump(t *testing.T) {
+	o := t.TempDir()
+	schreibe(t, o, "geheim", "PGDMPgeheim")
+	if err := os.Symlink(filepath.Join(o, "geheim"), filepath.Join(o, "dump.pgdump")); err != nil {
+		t.Fatal(err)
+	}
+	if istDump(filepath.Join(o, "dump.pgdump")) == nil {
+		t.Error("Verweis als Dump angenommen")
+	}
+}
+
+func TestNamensgleichePods(t *testing.T) {
+	pod := `{"metadata":{"name":"%","labels":{"app":"db"}},"spec":{"containers":[{"name":"db","image":"postgres:16"}]}}`
+	q, err := podQuellen("web", []byte(`{"items":[`+strings.Replace(pod, "%", "a", 1)+","+strings.Replace(pod, "%", "b", 1)+`]}`))
+	if len(q) != 0 || err == nil {
+		t.Errorf("mehrdeutig: %v %v", q, err)
+	}
+}
+
+func TestKontenNurFuerEigene(t *testing.T) {
+	a, _ := testApp(t)
+	t.Setenv("DUMPR_SSO_AUS", "1")
+	h := a.wege()
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, httptest.NewRequest("GET", "http://dumpr/sso/konten", nil))
+	if w.Code == http.StatusOK {
+		t.Error("Konten ohne Anmeldung offen")
 	}
 }

@@ -133,7 +133,9 @@ func platzPruefen(ordner string, braucht int64) error {
 // psql und pg_dump laufen im Container der Datenbank, die Version passt damit
 // immer zum Server. Die Variablen setzt das Postgres-Abbild.
 const (
-	shPsql = `exec psql -X -q -At -v ON_ERROR_STOP=1 -U "${POSTGRES_USER:-postgres}" -d "${POSTGRES_DB:-${POSTGRES_USER:-postgres}}"`
+	// Der feste search_path verhindert, dass eine gleichnamige Funktion aus der
+	// Datenbank selbst mit den Rechten des Superusers läuft (CVE-2018-1058).
+	shPsql = `PGOPTIONS="-c search_path=pg_catalog" exec psql -X -q -At -v ON_ERROR_STOP=1 -U "${POSTGRES_USER:-postgres}" -d "${POSTGRES_DB:-${POSTGRES_USER:-postgres}}"`
 	shDump = `exec pg_dump -U "${POSTGRES_USER:-postgres}" -d "${POSTGRES_DB:-${POSTGRES_USER:-postgres}}" -Fc -Z0 --snapshot="$1"`
 
 	sqlZeilen = `select coalesce(json_object_agg(table_schema||'.'||table_name,
@@ -238,6 +240,12 @@ func dumpen(ctx context.Context, q Quelle, ziel string) (m Meta, err error) {
 }
 
 func istDump(datei string) error {
+	// Ein Verweis im Archiv könnte sonst auf Dateien von Dumpr selbst zeigen.
+	if i, err := os.Lstat(datei); err != nil {
+		return err
+	} else if !i.Mode().IsRegular() {
+		return errors.New("Der Dump ist keine gewöhnliche Datei")
+	}
 	f, err := os.Open(datei)
 	if err != nil {
 		return err
@@ -245,7 +253,7 @@ func istDump(datei string) error {
 	defer f.Close()
 	k := make([]byte, 5)
 	if _, err := io.ReadFull(f, k); err != nil || string(k) != "PGDMP" {
-		return errors.New("pg_dump hat keinen gültigen Dump geliefert")
+		return errors.New("Die Datei ist kein gültiger Dump")
 	}
 	return nil
 }
@@ -354,14 +362,27 @@ func aufraeumen(st *Stand, liste []Sicherung) {
 
 // ---------- Prüfen ----------
 
-func probeBild(ctx context.Context, m Meta) string {
+// probeBildMuster: Die Beschreibung liegt auf dem PBS und gilt als fremd. Gestartet
+// werden nur die offiziellen Abbilder.
+var probeBildMuster = regexp.MustCompile(`^(docker\.io/)?((library/)?postgres|pgvector/pgvector):[A-Za-z0-9_.-]+$`)
+
+// probeBild wählt das Abbild der Prüfung: das ursprüngliche, wenn es erlaubt und
+// schon da ist, sonst das offizielle in derselben Hauptversion.
+func probeBild(ctx context.Context, m Meta) (string, error) {
+	if m.Version < 10 || m.Version > 99 {
+		return "", fmt.Errorf("unbekannte Postgres-Version %d", m.Version)
+	}
+	erlaubt := probeBildMuster.MatchString(m.Bild)
+	if erlaubt && strings.Contains(m.Bild, "pgvector") {
+		return m.Bild, nil
+	}
+	if !erlaubt {
+		return fmt.Sprintf("postgres:%d-alpine", m.Version), nil
+	}
 	if _, err := lauf(ctx, "docker", "image", "inspect", "-f", "{{.Id}}", m.Bild); err == nil {
-		return m.Bild
+		return m.Bild, nil
 	}
-	if strings.HasPrefix(m.Bild, "postgres:") && m.Version > 0 {
-		return fmt.Sprintf("postgres:%d-alpine", m.Version)
-	}
-	return m.Bild
+	return fmt.Sprintf("postgres:%d-alpine", m.Version), nil
 }
 
 // pruefen spielt eine Sicherung in einen Wegwerf-Container ohne Netz ein und
@@ -391,13 +412,18 @@ func (a *App) pruefen(ctx context.Context, s Sicherung) (text string, err error)
 	zufall := make([]byte, 4)
 	_, _ = rand.Read(zufall)
 	name := "dumpr-probe-" + hex.EncodeToString(zufall)
-	bild := probeBild(ctx, s.Meta)
+	bild, err := probeBild(ctx, s.Meta)
+	if err != nil {
+		return "", err
+	}
 	defer func() {
 		c, ende := context.WithTimeout(context.WithoutCancel(ctx), time.Minute)
 		defer ende()
 		_, _ = lauf(c, "docker", "rm", "-fv", name)
 	}()
 	if _, err := lauf(ctx, "docker", "run", "-d", "--name", name, "--label", "dumpr.probe=1", "--network", "none",
+		"--cap-drop", "ALL", "--cap-add", "CHOWN", "--cap-add", "DAC_OVERRIDE", "--cap-add", "FOWNER", "--cap-add", "SETUID", "--cap-add", "SETGID",
+		"--security-opt", "no-new-privileges", "--memory", "2g", "--pids-limit", "256",
 		"-e", "POSTGRES_USER="+s.Meta.Benutzer, "-e", "POSTGRES_DB="+s.Meta.Datenbank, "-e", "POSTGRES_HOST_AUTH_METHOD=trust", bild); err != nil {
 		return "", err
 	}
@@ -485,9 +511,6 @@ func (a *App) zurueckspielen(ctx context.Context, s Sicherung) (string, error) {
 		return "", err
 	}
 	defer weg()
-	if err := istDump(datei); err != nil {
-		return "", err
-	}
 	if _, err := a.sichern(ctx, s.Name, "vor dem Zurückspielen"); err != nil {
 		return "", fmt.Errorf("nichts geändert, die Sicherung davor ist gescheitert: %w", err)
 	}

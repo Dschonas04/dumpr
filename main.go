@@ -38,8 +38,6 @@ type App struct {
 	namespaces []string
 	metrik     string // Kennwort für /metrics, leer schaltet es ab
 
-	verwaltung sso.Sperre
-
 	qmu     sync.Mutex
 	quellen []Quelle
 	qfehler error
@@ -48,7 +46,8 @@ type App struct {
 
 func neueApp(daten string) (*App, error) {
 	a := &App{
-		sso:        sso.NeuesSSO("Dumpr", filepath.Join(daten, "sso.json"), "DUMPR_SSO_AUS"),
+		// Kein Notausgang: Ohne Anmeldung könnte jeder im Netz Datenbanken ersetzen.
+		sso:        sso.NeuesSSO("Dumpr", filepath.Join(daten, "sso.json"), ""),
 		v:          web.LadeVorlagen(webDateien, funktionen()),
 		pbs:        &PBS{ns: web.Umgebung("DUMPR_NAMESPACE", "datenbanken"), cache: filepath.Join(daten, "meta")},
 		arbeiter:   Arbeiter{wecken: make(chan struct{}, 1)},
@@ -104,7 +103,7 @@ func (a *App) wege() http.Handler {
 	m.Handle("GET /statisch/", web.Statisch(webDateien))
 	m.HandleFunc("GET /metrics", a.metriken)
 	a.sso.Frei = []string{"/statisch/", "/healthz", "/metrics"}
-	a.sso.Wege(m, a.einstellen)
+	a.sso.Wege(m, nil) // Konten und Anmeldung ändern nur eigene Konten
 
 	m.HandleFunc("GET /{$}", a.uebersicht)
 	m.HandleFunc("GET /d/{name}", a.datenbank)
@@ -120,24 +119,6 @@ func (a *App) wege() http.Handler {
 	m.HandleFunc("GET /protokoll", a.protokoll)
 	m.HandleFunc("GET /api/lage", a.lage)
 	return web.Sicherheitskopf(web.NurAngemeldet(a.sso, m))
-}
-
-// einstellen schützt die Verwaltung der Anmeldung. Jedes Konto darf alles:
-// Wer Dumpr bedient, kann ohnehin jede Datenbank ersetzen.
-func (a *App) einstellen(h http.HandlerFunc) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		if !web.InhaltZuerst(w, r) {
-			return
-		}
-		a.verwaltung.FuehreAus(w, r, func(w http.ResponseWriter, r *http.Request) {
-			_, ok := a.sso.Wer(r)
-			if !ok && !(!a.sso.Geschuetzt() && a.sso.EinrichtungErlaubt(w, r)) {
-				http.Error(w, "Bitte anmelden", http.StatusUnauthorized)
-				return
-			}
-			h(w, r)
-		})
-	}
 }
 
 func (a *App) formular(h http.HandlerFunc) http.HandlerFunc {

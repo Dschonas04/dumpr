@@ -219,7 +219,12 @@ func (p *PBS) Holen(ctx context.Context, s Sicherung, arbeit string) (datei stri
 		weg()
 		return
 	}
-	return filepath.Join(ordner, "dump.pgdump"), weg, nil
+	datei = filepath.Join(ordner, "dump.pgdump")
+	if err = istDump(datei); err != nil {
+		weg()
+		return
+	}
+	return datei, weg, nil
 }
 
 func (p *PBS) Loeschen(ctx context.Context, s Sicherung) error {

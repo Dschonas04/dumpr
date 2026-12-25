@@ -15,7 +15,7 @@ import (
 
 // Quelle ist eine laufende Postgres-Datenbank in Docker oder Kubernetes.
 type Quelle struct {
-	Name  string // docker-<container> oder k3s-<app>, zugleich Gruppe auf dem PBS
+	Name  string // docker-<container> oder k3s-<namespace>.<app>, zugleich Gruppe auf dem PBS
 	Ort   string // „Docker“ oder „k3s“
 	Bild  string
 	davor []string // Befehl, der im Container ausführt
@@ -108,7 +108,7 @@ func podQuellen(ns string, roh []byte) ([]Quelle, error) {
 		return nil, fmt.Errorf("kubectl: %w", err)
 	}
 	var alle []Quelle
-	gesehen := map[string]bool{}
+	anzahl := map[string]int{}
 	for _, p := range liste.Items {
 		if p.Metadata.DeletionTimestamp != nil {
 			continue
@@ -121,15 +121,26 @@ func podQuellen(ns string, roh []byte) ([]Quelle, error) {
 			if name == "" {
 				name = hashEnde.ReplaceAllString(p.Metadata.Name, "")
 			}
-			name = "k3s-" + name
-			if !nameMuster.MatchString(name) || gesehen[name] {
+			name = "k3s-" + ns + "." + name // Namespaces enthalten keinen Punkt
+			if !nameMuster.MatchString(name) {
 				continue
 			}
-			gesehen[name] = true
+			anzahl[name]++
 			alle = append(alle, Quelle{Name: name, Ort: "k3s", Bild: c.Image,
 				davor: []string{"kubectl", "-n", ns, "exec", "-i", p.Metadata.Name, "-c", c.Name, "--"}})
 			break
 		}
 	}
-	return alle, nil
+	// Tragen zwei Pods denselben Namen, ist unklar, welche Datenbank gemeint ist.
+	var fehler []error
+	eindeutig := alle[:0]
+	for _, q := range alle {
+		if anzahl[q.Name] == 1 {
+			eindeutig = append(eindeutig, q)
+		} else if anzahl[q.Name] > 1 {
+			fehler = append(fehler, fmt.Errorf("%s gibt es mehrfach und wird nicht gesichert", q.Name))
+			anzahl[q.Name] = 0
+		}
+	}
+	return eindeutig, errors.Join(fehler...)
 }
