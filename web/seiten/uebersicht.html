@@ -12,15 +12,15 @@
 </div>
 {{if .D.Zeilen}}
 <table>
-  <thead><tr><th>Datenbank</th><th>Letzte Sicherung</th><th class="weg">Größe</th><th class="weg">Stände</th><th>Geprüft</th><th></th></tr></thead>
+  <thead><tr><th>Datenbank</th><th>Letzte Sicherung</th><th class="weg zahl-spalte">Größe</th><th class="weg zahl-spalte">Stände</th><th>Geprüft</th><th></th></tr></thead>
   <tbody>
   {{range .D.Zeilen}}<tr class="zeile">
-    <td><a href="/d/{{.Name}}">{{.Name}}</a>{{if not .Da}} <span class="pille">läuft nicht</span>{{end}}{{if .Aus}} <span class="pille">ausgenommen</span>{{end}}</td>
-    <td>{{if .Letzte}}<span title="{{datum .Letzte.Zeit}}">{{seit .Letzte.Zeit}}</span>{{if .Alt}} <span class="pille warn">veraltet</span>{{end}}{{else if .Aus}}<span class="muted">keine</span>{{else}}<span class="pille warn">noch keine</span>{{end}}</td>
-    <td class="weg">{{if .Letzte}}{{groesse .Letzte.Groesse}}{{end}}</td>
-    <td class="weg">{{.Anzahl}}</td>
-    <td>{{if .Probe}}{{if .Probe.OK}}<span class="pille gut" title="{{.Probe.Text}}">in Ordnung</span>{{else}}<span class="pille schlecht" title="{{.Probe.Text}}">fehlgeschlagen</span>{{end}} <span class="muted klein">{{seit .Probe.Zeit}}</span>{{else}}<span class="muted">noch nicht</span>{{end}}</td>
-    <td class="rechts">{{if .Da}}<form method="post" action="/sichern"><input type="hidden" name="token" value="{{$t}}"><input type="hidden" name="name" value="{{.Name}}"><button class="klein">Sichern</button></form>{{end}}</td>
+    <td><a href="/d/{{.Name}}">{{.Name}}</a>{{if or (not .Da) .Aus}}<div class="muted klein">{{if not .Da}}läuft nicht{{if .Aus}}, {{end}}{{end}}{{if .Aus}}vom Plan ausgenommen{{end}}</div>{{end}}</td>
+    <td>{{if .Letzte}}<span title="{{datum .Letzte.Zeit}}">{{if .Alt}}<span class="pille warn">{{seit .Letzte.Zeit}}, veraltet</span>{{else}}{{seit .Letzte.Zeit}}{{end}}</span>{{else if .Aus}}<span class="muted">keine</span>{{else}}<span class="pille warn">noch keine</span>{{end}}</td>
+    <td class="weg zahl-spalte">{{if .Letzte}}{{groesse .Letzte.Groesse}}{{end}}</td>
+    <td class="weg zahl-spalte">{{.Anzahl}}</td>
+    <td>{{if .Probe}}{{if .Probe.OK}}<span class="pille gut" title="{{.Probe.Text}}">in Ordnung</span>{{else}}<span class="pille schlecht" title="{{.Probe.Text}}">fehlgeschlagen</span>{{end}}<div class="muted klein">{{seit .Probe.Zeit}}</div>{{else}}<span class="muted">noch nicht</span>{{end}}</td>
+    <td class="rechts">{{if .Da}}<form method="post" action="/sichern"><input type="hidden" name="token" value="{{$t}}"><input type="hidden" name="name" value="{{.Name}}"><button class="klein" aria-label="{{.Name}} sichern">Sichern</button></form>{{end}}</td>
   </tr>{{end}}
   </tbody>
 </table>

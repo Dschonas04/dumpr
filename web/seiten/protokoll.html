@@ -1,12 +1,12 @@
 {{define "inhalt"}}
-<h1>Protokoll</h1>
+<div class="leiste"><h1>Protokoll</h1></div>
 {{template "lage" .}}
 {{if .D}}
 <table>
-  <thead><tr><th>Zeit</th><th>Datenbank</th><th>Auftrag</th><th>Ergebnis</th><th class="weg">Dauer</th><th class="weg">Von</th></tr></thead>
-  <tbody>{{range .D}}<tr class="zeile"><td>{{datum .Zeit}}</td><td>{{.Name}}</td><td>{{.Art}}</td>
-    <td>{{if not .OK}}<span class="pille schlecht">Fehler</span> {{end}}<span class="grund">{{.Text}}</span></td>
-    <td class="weg">{{dauer .Dauer}}</td><td class="weg">{{.Wer}}</td></tr>{{end}}</tbody>
+  <thead><tr><th>Zeit</th><th>Datenbank</th><th>Auftrag</th><th>Ergebnis</th><th class="weg zahl-spalte">Dauer</th><th class="weg">Von</th></tr></thead>
+  <tbody>{{range .D}}<tr class="zeile"><td class="nowrap">{{datum .Zeit}}</td><td>{{.Name}}</td><td>{{.Art}}</td>
+    <td>{{if not .OK}}<span class="pille schlecht">Fehler</span>{{end}}<div class="grund">{{.Text}}</div></td>
+    <td class="weg zahl-spalte">{{dauer .Dauer}}</td><td class="weg">{{.Wer}}</td></tr>{{end}}</tbody>
 </table>
 {{else}}<div class="leer"><strong>Noch nichts passiert</strong>Hier stehen Sicherungen, Prüfungen und Rücksicherungen.</div>{{end}}
 {{end}}

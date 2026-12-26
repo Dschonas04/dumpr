@@ -6,25 +6,28 @@
 <p class="muted">{{if $da}}Läuft in {{$da.Ort}} mit {{$da.Bild}}.{{else}}Läuft gerade nicht, die Sicherungen bleiben.{{end}}{{if .D.Aus}} Vom Plan <a href="/plan">ausgenommen</a>.{{end}}</p>
 {{if .D.Zeilen}}
 <table>
-  <thead><tr><th>Stand</th><th>Größe</th><th class="weg">Neu gespeichert</th><th class="weg">Zeilen</th><th>Geprüft</th><th></th></tr></thead>
+  <thead><tr><th>Stand</th><th class="zahl-spalte">Größe</th><th class="weg zahl-spalte">Neu gespeichert</th><th class="weg zahl-spalte">Zeilen</th><th class="weg"></th><th>Geprüft</th><th></th></tr></thead>
   <tbody>
   {{range .D.Zeilen}}{{$weg := printf "/d/%s/%s" $n .Schluessel}}<tr class="zeile">
-    <td>{{datum .Zeit}}{{if .Geschuetzt}} <span class="pille info">geschützt</span>{{end}}<div class="muted klein">{{.Meta.Grund}}</div></td>
-    <td>{{groesse .Groesse}}</td>
-    <td class="weg">{{if .Speicher}}{{groesse .Speicher.Gepackt}}{{else}}<span class="muted">unbekannt</span>{{end}}</td>
-    <td class="weg">{{tausend .Meta.Zeilen}}{{if .Davor}} <a class="klein" href="/d/{{$n}}/vergleich?alt={{.Davor}}&neu={{.Schluessel}}">Änderungen</a>{{end}}</td>
+    <td>{{datum .Zeit}}<div class="muted klein">{{.Meta.Grund}}{{if .Geschuetzt}}, geschützt{{end}}</div></td>
+    <td class="zahl-spalte">{{groesse .Groesse}}</td>
+    <td class="weg zahl-spalte">{{if .Speicher}}{{groesse .Speicher.Gepackt}}{{else}}<span class="muted">unbekannt</span>{{end}}</td>
+    <td class="weg zahl-spalte">{{tausend .Meta.Zeilen}}</td>
+    <td class="weg">{{if .Davor}}<a class="klein" href="/d/{{$n}}/vergleich?alt={{.Davor}}&neu={{.Schluessel}}">Änderungen</a>{{end}}</td>
     <td>{{if .Probe}}{{if .Probe.OK}}<span class="pille gut" title="{{.Probe.Text}}">in Ordnung</span>{{else}}<span class="pille schlecht">fehlgeschlagen</span><div class="klein grund">{{.Probe.Text}}</div>{{end}}{{else}}<span class="muted">noch nicht</span>{{end}}</td>
     <td class="rechts"><details class="mehr"><summary class="knopf klein">Aktionen</summary><div class="aktionen">
-      <form method="post" action="{{$weg}}/pruefen"><input type="hidden" name="token" value="{{$t}}"><button>Prüfen</button></form>
-      <a class="knopf" href="{{$weg}}/laden">Herunterladen</a>
-      <form method="post" action="{{$weg}}/schuetzen"><input type="hidden" name="token" value="{{$t}}"><button>{{if .Geschuetzt}}Schutz aufheben{{else}}Schützen{{end}}</button></form>
-      {{if not .Geschuetzt}}<form method="post" action="{{$weg}}/loeschen" data-frage="Die Sicherung vom {{datum .Zeit}} löschen?"><input type="hidden" name="token" value="{{$t}}"><button class="gefahr">Löschen</button></form>{{end}}
-      {{if $da}}<form method="post" action="{{$weg}}/zurueckspielen" class="zurueck"><input type="hidden" name="token" value="{{$t}}">
-        <strong>Zurückspielen</strong>
-        <p>Ersetzt die laufende Datenbank durch diesen Stand. Den jetzigen sichert Dumpr vorher. Tabellen, die es damals noch nicht gab, bleiben stehen.</p>
-        <label>Zum Bestätigen {{$n}} eintippen<input type="text" name="bestaetigung" autocomplete="off" required></label>
-        <button class="gefahr">Zurückspielen</button></form>{{end}}
-    </div></details></td>
+      <form method="post" action="{{$weg}}/pruefen"><input type="hidden" name="token" value="{{$t}}"><button class="leise">Prüfen</button></form>
+      <a class="knopf leise" href="{{$weg}}/laden">Herunterladen</a>
+      <form method="post" action="{{$weg}}/schuetzen"><input type="hidden" name="token" value="{{$t}}"><button class="leise">{{if .Geschuetzt}}Schutz aufheben{{else}}Schützen{{end}}</button></form>
+      {{if $da}}<button type="button" class="leise" data-dialog="zurueck-{{.Schluessel}}">Zurückspielen…</button>{{end}}
+      {{if not .Geschuetzt}}<form method="post" action="{{$weg}}/loeschen" data-frage="Die Sicherung vom {{datum .Zeit}} löschen?"><input type="hidden" name="token" value="{{$t}}"><button class="leise gefahr">Löschen</button></form>{{end}}
+    </div></details>
+    {{if $da}}<dialog class="dialog" id="zurueck-{{.Schluessel}}" aria-labelledby="titel-{{.Schluessel}}"><form method="post" action="{{$weg}}/zurueckspielen"><input type="hidden" name="token" value="{{$t}}">
+      <h2 id="titel-{{.Schluessel}}">Stand vom {{datum .Zeit}} zurückspielen?</h2>
+      <p>Ersetzt die laufende Datenbank durch diesen Stand. Den jetzigen sichert Dumpr vorher. Tabellen, die es damals noch nicht gab, bleiben stehen.</p>
+      <label for="name-{{.Schluessel}}">Zum Bestätigen <strong>{{$n}}</strong> eintippen</label>
+      <input type="text" id="name-{{.Schluessel}}" name="bestaetigung" autocomplete="off" required>
+      <div class="knopfgruppe"><button type="button" data-zu>Abbrechen</button><button class="gefahr voll">Zurückspielen</button></div></form></dialog>{{end}}</td>
   </tr>{{end}}
   </tbody>
 </table>

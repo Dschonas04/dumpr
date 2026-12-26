@@ -1,16 +1,23 @@
 {{define "inhalt"}}
-<h1>Plan</h1>
-<form method="post" action="/plan" class="karte schmal">
+<div class="leiste"><h1>Plan</h1></div>
+<form method="post" action="/plan" class="schmal">
   <input type="hidden" name="token" value="{{.Token}}">
-  <h2>Wann</h2>
-  <div class="wochentage">{{range .D.Tage}}<label><input type="checkbox" name="tag" value="{{.Nr}}"{{if .An}} checked{{end}}> {{.Name}}</label>{{end}}</div>
-  <label>Uhrzeit <input type="text" name="uhrzeit" value="{{.D.Uhrzeit}}" pattern="[0-2][0-9]:[0-5][0-9]" required class="uhrzeit"></label>
-  <p class="muted klein">Nächster Lauf: {{termin .D.Naechster}}. Fällt er in eine Auszeit, holt Dumpr ihn nach.</p>
-  <h2>Prüfen</h2>
-  <label class="haken"><input type="checkbox" name="probe" value="1"{{if .D.Probe}} checked{{end}}> Nach jedem Lauf eine Datenbank testweise einspielen, reihum</label>
-  <h2>Welche Datenbanken</h2>
-  {{range .D.DB}}<input type="hidden" name="bekannt" value="{{.Name}}"><label class="haken"><input type="checkbox" name="db" value="{{.Name}}"{{if .An}} checked{{end}}> {{.Name}}</label>{{end}}
-  <p class="muted klein">Neue Datenbanken kommen von selbst dazu. Ohne Haken gibt es weder Sicherung noch Alarm, vorhandene Stände bleiben.</p>
+  <section class="karte">
+    <h2>Wann</h2>
+    <div class="wochentage">{{range .D.Tage}}<label><input type="checkbox" name="tag" value="{{.Nr}}"{{if .An}} checked{{end}}> {{.Name}}</label>{{end}}</div>
+    <label for="uhrzeit">Uhrzeit</label><input type="text" id="uhrzeit" name="uhrzeit" value="{{.D.Uhrzeit}}" pattern="[0-2][0-9]:[0-5][0-9]" required class="uhrzeit">
+    <p class="feld-hilfe">Nächster Lauf: {{termin .D.Naechster}}. Fällt er in eine Auszeit, holt Dumpr ihn nach.</p>
+  </section>
+  <section class="karte">
+    <h2>Prüfen</h2>
+    <label class="schalter"><input type="checkbox" role="switch" name="probe" value="1"{{if .D.Probe}} checked{{end}}> Nach jedem Lauf eine Datenbank testweise einspielen</label>
+    <p class="feld-hilfe">Die Datenbanken kommen reihum dran.</p>
+  </section>
+  <section class="karte">
+    <h2>Welche Datenbanken</h2>
+    {{range .D.DB}}<input type="hidden" name="bekannt" value="{{.Name}}"><label class="haken"><input type="checkbox" name="db" value="{{.Name}}"{{if .An}} checked{{end}}> {{.Name}}</label>{{else}}<p class="muted">Noch keine gefunden.</p>{{end}}
+    <p class="feld-hilfe">Neue Datenbanken kommen von selbst dazu. Ohne Haken gibt es weder Sicherung noch Alarm, vorhandene Stände bleiben.</p>
+  </section>
   <button class="primaer">Speichern</button>
 </form>
 {{end}}
