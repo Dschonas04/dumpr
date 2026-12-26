@@ -1,6 +1,16 @@
-# Dumpr
+<p align="center"><img src="docs/logo.svg" width="76" alt=""></p>
+<h1 align="center">Dumpr</h1>
+<p align="center">Verwaltung für Postgres-Dumps auf einem Proxmox Backup Server (PBS), geschrieben in Go.</p>
 
-Verwaltung für Postgres-Dumps auf einem Proxmox Backup Server (PBS), geschrieben in Go.
+<p align="center">
+
+[![prüfen](https://github.com/Dschonas04/dumpr/actions/workflows/pruefen.yml/badge.svg)](https://github.com/Dschonas04/dumpr/actions/workflows/pruefen.yml)
+[![Go 1.27](https://img.shields.io/badge/Go-1.27-00ADD8)](https://go.dev)
+[![Lizenz: MIT](https://img.shields.io/badge/Lizenz-MIT-blue.svg)](LICENSE)
+
+</p>
+
+![Übersicht mit vier Datenbanken, letzter Sicherung und Prüfergebnis](docs/uebersicht.png)
 
 Dumpr findet laufende Postgres-Container in Docker und Kubernetes, sichert sie nach Plan und legt die Dumps auf dem PBS ab. Der PBS zerlegt sie in Blöcke und speichert gleiche Blöcke nur einmal. Dumpr zeigt je Sicherung, wie viel wirklich neu dazukam.
 
@@ -11,14 +21,22 @@ Dumpr findet laufende Postgres-Container in Docker und Kubernetes, sichert sie n
 - Herunterladen, vor dem Ausdünnen schützen, löschen
 - Zurückspielen in die laufende Datenbank: vorher eine frische Sicherung, dann alles in einer Transaktion
 - `/metrics` für Prometheus
+- Anmeldung mit eigenen Konten oder per OpenID Connect (etwa Keycloak)
+
+![Sicherungen einer Datenbank mit Größe, neu gespeicherter Menge und Zeilenzahl](docs/datenbank.png)
 
 ## Start
+
+```sh
+git clone https://github.com/Dschonas04/dumpr.git
+cd dumpr
+```
 
 Die `.env` neben `docker-compose.yml`:
 
 | Variable | Bedeutung |
 |---|---|
-| `PBS_REPOSITORY` | etwa `dumpr@pbs!app@10.0.0.5:Backup` |
+| `PBS_REPOSITORY` | etwa `dumpr@pbs!app@192.0.2.10:Backup` |
 | `PBS_PASSWORD` | Geheimnis des Tokens |
 | `PBS_FINGERPRINT` | nur bei einem Zertifikat, dem das System nicht vertraut |
 | `DUMPR_NAMESPACE` | Namespace auf dem PBS, Vorgabe `datenbanken`; muss schon bestehen |
@@ -27,7 +45,7 @@ Die `.env` neben `docker-compose.yml`:
 | `DUMPR_METRIK_KENNWORT` | Bearer-Kennwort für `/metrics`; leer schaltet es ab |
 | `DOCKER_GRUPPE` | Gruppe von `/var/run/docker.sock` (`stat -c %g`) |
 
-Benutzer und Token auf dem PBS brauchen die Rolle `DatastorePowerUser` auf `/datastore/<Name>/datenbanken`. `docker compose up -d --build` startet Dumpr auf Port 8470, der Link zum Einrichten des ersten Kontos steht im Log.
+Benutzer und Token auf dem PBS brauchen die Rolle `DatastorePowerUser` auf `/datastore/<Name>/datenbanken`. `docker compose up -d` holt das Image `ghcr.io/dschonas04/dumpr` und startet Dumpr auf Port 8470. Mit `--build` entsteht es aus dem Quelltext. Der Link zum Einrichten des ersten Kontos steht im Log (`docker compose logs dumpr`).
 
 ## Grenzen
 

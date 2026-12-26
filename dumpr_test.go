@@ -174,11 +174,11 @@ func TestQuellen(t *testing.T) {
 		t.Errorf("%+v %v", q, err)
 	}
 	p, err := podQuellen("web", []byte(`{"items":[
-	 {"metadata":{"name":"paperless-db-657f6984d4-vs8rl","labels":{"app":"paperless-db"}},"spec":{"containers":[{"name":"db","image":"postgres:16"}]}},
+	 {"metadata":{"name":"wiki-db-5d4f6c7b89-abcde","labels":{"app":"wiki-db"}},"spec":{"containers":[{"name":"db","image":"postgres:16"}]}},
 	 {"metadata":{"name":"shop-db-657f6984d4-abcde"},"spec":{"containers":[{"name":"db","image":"docker.io/pgvector/pgvector:pg18"}]}},
 	 {"metadata":{"name":"alt-1","deletionTimestamp":"2026-01-01T00:00:00Z"},"spec":{"containers":[{"name":"db","image":"postgres:16"}]}},
 	 {"metadata":{"name":"postgres-exporter-1"},"spec":{"containers":[{"name":"x","image":"postgres-exporter:1"}]}}]}`))
-	if err != nil || len(p) != 2 || p[0].Name != "k3s-web.paperless-db" || p[1].Name != "k3s-web.shop-db" {
+	if err != nil || len(p) != 2 || p[0].Name != "k3s-web.wiki-db" || p[1].Name != "k3s-web.shop-db" {
 		t.Errorf("%+v %v", p, err)
 	}
 }
@@ -239,7 +239,7 @@ func TestSeitenUndSchutz(t *testing.T) {
 	// Ohne Konto und ohne Anmeldung kommt niemand an Daten.
 	for _, eingerichtet := range []bool{false, true} {
 		if eingerichtet {
-			a.sso.TestKontoDazu(sso.Konto{Name: "jonas", Hash: sso.PasswortHash("ein langes Passwort")})
+			a.sso.TestKontoDazu(sso.Konto{Name: "anna", Hash: sso.PasswortHash("ein langes Passwort")})
 		}
 		for _, p := range []string{"/", "/plan", "/protokoll", "/api/lage", weg + "/laden"} {
 			if w := ruf("GET", p, nil, nil); w.Code == http.StatusOK {
@@ -255,7 +255,7 @@ func TestSeitenUndSchutz(t *testing.T) {
 		t.Errorf("/metrics ohne Kennwort: %d", w.Code)
 	}
 
-	k, _ := a.sso.Konto("jonas")
+	k, _ := a.sso.Konto("anna")
 	an := httptest.NewRecorder()
 	a.sso.LokalAnmelden(an, httptest.NewRequest("POST", "http://dumpr/", nil), k)
 	kekse := an.Result().Cookies()
