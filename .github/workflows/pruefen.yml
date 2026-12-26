@@ -16,6 +16,6 @@ concurrency:
 jobs:
   pruefen:
     # Gemeinsame Prüfung aus dem Baukasten (v0.2.0)
-    uses: Dschonas04/baukasten/.github/workflows/go-app.yml@de45bcc7895b2f3a5ac54c038b8c6383ef5526f0
+    uses: Dschonas04/baukasten/.github/workflows/go-app.yml@f847ec5646427cae404985cd20d11eb406c9c28f
     with:
       name: dumpr
